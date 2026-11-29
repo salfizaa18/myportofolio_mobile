@@ -59,7 +59,7 @@ class ApiClient {
     return Project.fromJson(_decode(response) as Map<String, dynamic>);
   }
 
-    Future<List<Education>> getEducation() async {
+  Future<List<Education>> getEducation() async {
     final response = await _client.get(
       _uri('/api/v1/education/'),
       headers: const {'Accept': 'application/json'},
@@ -89,7 +89,7 @@ class ApiClient {
 
     return Education.fromJson(_decode(response) as Map<String, dynamic>);
   }
-  
+
   Future<String> obtainToken(String username, String password) async {
     final response = await _client.post(
       _uri('/api/v1/auth/token/'),
