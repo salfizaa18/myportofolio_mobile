@@ -1,6 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myportofolio_mobile/models/education.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
 
 class EducationFormPage extends StatefulWidget {
   const EducationFormPage({super.key});
@@ -22,6 +28,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
   String _level = _defaultLevel;
   String _startYear = "";
   String _endYear = "";
+  bool _isSubmitting = false;
 
   final Map<String, String> _levels = {
     'SMA': 'Sekolah Menengah Atas',
@@ -63,8 +70,19 @@ class _EducationFormPageState extends State<EducationFormPage> {
     return null;
   }
 
-  void _showSummaryDialog() {
-    showDialog(
+  void _clearForm() {
+    _formKey.currentState!.reset();
+    setState(() {
+      _institution = "";
+      _description = "";
+      _level = _defaultLevel;
+      _startYear = "";
+      _endYear = "";
+    });
+  }
+
+  Future<void> _showSuccessDialog(Education created) async {
+    final goToList = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -73,36 +91,108 @@ class _EducationFormPageState extends State<EducationFormPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Institusi: ${_institution.trim()}'),
-                Text('Deskripsi: ${_description.trim()}'),
-                Text('Jenjang: ${_levels[_level]}'),
-                Text('Tahun Mulai: ${_startYear.trim()}'),
+                Text('Institusi: ${created.title}'),
+                Text('Deskripsi: ${created.description}'),
                 Text(
-                  'Tahun Selesai: '
-                  '${_endYear.trim().isEmpty ? "Masih berlangsung" : _endYear.trim()}',
+                  'Jenjang: '
+                  '${created.categoryDisplay.isEmpty ? created.category : created.categoryDisplay}',
                 ),
+                Text('Periode: ${created.period}'),
               ],
             ),
           ),
           actions: [
             TextButton(
               child: const Text('Tutup'),
-              onPressed: () {
-                Navigator.pop(context);
-                setState(() {
-                  _institution = "";
-                  _description = "";
-                  _level = _defaultLevel;
-                  _startYear = "";
-                  _endYear = "";
-                });
-                _formKey.currentState!.reset();
-              },
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            TextButton(
+              child: const Text('Lihat Daftar'),
+              onPressed: () => Navigator.pop(context, true),
             ),
           ],
         );
       },
     );
+
+    if (!mounted) return;
+    _clearForm();
+    if (goToList ?? false) {
+      // Daftar dibuka baru sehingga data terbaru langsung dimuat dari server.
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const EducationListScreen()),
+      );
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final api = context.read<ApiClient>();
+    final auth = context.read<AuthState>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    // Pengiriman memerlukan login.
+    if (!await ensureLoggedIn(context)) return;
+    final token = auth.token;
+    if (token == null) return;
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final endText = _endYear.trim();
+      final created = await api.createEducation(
+        Education(
+          title: _institution.trim(),
+          description: _description.trim(),
+          category: _level,
+          startedAt: int.parse(_startYear.trim()),
+          endedAt: endText.isEmpty ? null : int.parse(endText),
+        ),
+        token: token,
+      );
+      if (!mounted) return;
+      await _showSuccessDialog(created);
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        // Token tidak valid: hapus sesi lalu minta login ulang.
+        await auth.logout();
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Sesi berakhir, silakan login ulang.')),
+        );
+        if (!mounted) return;
+        await ensureLoggedIn(context);
+      } else if (e.statusCode == 403) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Hanya pemilik portofolio yang dapat menambah data.'),
+          ),
+        );
+      } else if (e.statusCode == 400) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Data ditolak server (HTTP 400).')),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Gagal menambahkan data (HTTP ${e.statusCode}).'),
+          ),
+        );
+      }
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Tidak dapat terhubung ke server.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -134,9 +224,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                   ),
                   onChanged: (String? value) {
-                    setState(() {
-                      _institution = value ?? "";
-                    });
+                    _institution = value ?? "";
                   },
                   validator: (String? value) {
                     if (value == null || value.trim().isEmpty) {
@@ -163,9 +251,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                   ),
                   onChanged: (String? value) {
-                    setState(() {
-                      _description = value ?? "";
-                    });
+                    _description = value ?? "";
                   },
                   validator: (String? value) {
                     if (value == null || value.trim().isEmpty) {
@@ -185,7 +271,6 @@ class _EducationFormPageState extends State<EducationFormPage> {
                       borderRadius: BorderRadius.circular(5.0),
                     ),
                   ),
-                  // initialValue dibuat konstan agar reset() selalu kembali ke default.
                   initialValue: _defaultLevel,
                   items: _levels.entries
                       .map(
@@ -196,9 +281,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                       )
                       .toList(),
                   onChanged: (String? newValue) {
-                    setState(() {
-                      _level = newValue ?? _defaultLevel;
-                    });
+                    _level = newValue ?? _defaultLevel;
                   },
                 ),
               ),
@@ -216,9 +299,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                   ),
                   onChanged: (String? value) {
-                    setState(() {
-                      _startYear = value ?? "";
-                    });
+                    _startYear = value ?? "";
                   },
                   validator: _validateStartYear,
                 ),
@@ -237,9 +318,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                   ),
                   onChanged: (String? value) {
-                    setState(() {
-                      _endYear = value ?? "";
-                    });
+                    _endYear = value ?? "";
                   },
                   validator: _validateEndYear,
                 ),
@@ -253,16 +332,18 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     style: ButtonStyle(
                       backgroundColor: WidgetStateProperty.all(Colors.indigo),
                     ),
-                    onPressed: () {
-                      // Dialog hanya muncul jika semua validator lolos.
-                      if (_formKey.currentState!.validate()) {
-                        _showSummaryDialog();
-                      }
-                    },
-                    child: const Text(
-                      "Simpan",
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    // Validasi dulu; baru setelah lolos dikirim ke server.
+                    onPressed: _isSubmitting ? null : _submit,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(
+                            "Simpan",
+                            style: TextStyle(color: Colors.white),
+                          ),
                   ),
                 ),
               ),
