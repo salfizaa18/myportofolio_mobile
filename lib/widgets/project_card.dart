@@ -25,7 +25,9 @@ class ItemCard extends StatelessWidget {
           messenger
             ..hideCurrentSnackBar()
             ..showSnackBar(
-              SnackBar(content: Text("Kamu telah menekan tombol ${item.name}!")),
+              SnackBar(
+                content: Text("Kamu telah menekan tombol ${item.name}!"),
+              ),
             );
 
           if (item.name == "Lihat Proyek") {

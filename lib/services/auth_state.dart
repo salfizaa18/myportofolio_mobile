@@ -22,7 +22,7 @@ class AuthState extends ChangeNotifier {
 
     try {
       await _apiClient.logout(token: current);
-    } on ApiException {
+    } on ApiException catch (_) {
     } finally {
       _token = null;
       notifyListeners();

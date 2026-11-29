@@ -35,7 +35,8 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
       return isRequired ? "URL tidak boleh kosong!" : null;
     }
     final uri = Uri.tryParse(text);
-    final isValid = uri != null &&
+    final isValid =
+        uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
     return isValid ? null : "URL harus diawali http:// atau https://";
@@ -126,7 +127,9 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
       } else if (e.statusCode == 403) {
         messenger.showSnackBar(
           const SnackBar(
-            content: Text('Hanya pemilik portofolio yang dapat menambah proyek.'),
+            content: Text(
+              'Hanya pemilik portofolio yang dapat menambah proyek.',
+            ),
           ),
         );
       } else {
@@ -165,9 +168,7 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
         decoration: InputDecoration(
           hintText: hint,
           labelText: label,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(5.0),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(5.0)),
         ),
         onChanged: onChanged,
         validator: validator,
@@ -179,9 +180,7 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Center(
-          child: Text('Add Project Form'),
-        ),
+        title: const Center(child: Text('Add Project Form')),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
       ),
