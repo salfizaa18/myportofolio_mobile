@@ -71,3 +71,29 @@ Pada tugas 8 ini saya menggunakan Claude untuk membantu saya memahami dan menger
 3. Draf jawaban pertanyaan reflektif
 
 Dalam pengerjaannya saya tetap berusaha memahami dan mengerjakan secara mandiri sebelum mengimplementasikannya sesuai saran AI.
+
+### Tugas 9
+
+## 1. Mengapa kita menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) alih-alih mengirim objek Map<String, dynamic> mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.
+
+`@JsonSerializable(fieldRename: FieldRename.snake)` otomatis mengubah field camelCase menjadi snake_case sesuai format DRF, sedangkan `@JsonKey(includeToJson: false)` mencegah field dari server ikut terkirim saat POST. Dibandingkan `Map<String, dynamic>` manual, model lebih aman karena tipe data diperiksa compiler dan penamaan key ditangani generator, sehingga mengurangi risiko error 400. Selain itu, `endedAt` bertipe `int?` agar nilai kosong dikirim sebagai `null`.
+
+## 2. Mengapa Future yang diteruskan ke FutureBuilder harus diinisialisasi di dalam initState() alih-alih langsung di dalam build(), dan mengapa ApiClient sebaiknya melempar ApiException daripada mengembalikan null pada respons HTTP non-2xx?  
+
+Method `build()` dapat dipanggil berulang kali saat UI berubah. Jika Future dibuat di dalamnya, request HTTP akan terus diulang. Karena itu, Future dibuat di `initState()` agar request hanya berjalan saat halaman dibuat atau ketika `_reload()` dipanggil. `ApiClient` juga menggunakan `ApiException` daripada `null` agar jenis error (400, 401, 403, 500) dapat diketahui dan ditangani sesuai penyebabnya.
+
+## 3. Bandingkan SessionAuthentication milik Django (dari Tutorial 04/07) dengan TokenAuthentication milik DRF (dari Tutorial 10). Mengapa myportfolio_mobile menggunakan TokenAuthentication sementara SessionAuthentication tetap diaktifkan pada backend Django?
+
+`SessionAuthentication` menggunakan cookie dan memerlukan perlindungan CSRF, sedangkan `TokenAuthentication` menggunakan header `Authorization: Token <key>` tanpa bergantung pada cookie. Token digunakan pada Flutter karena lebih sesuai untuk API mobile, sementara sesi tetap dipertahankan untuk fitur web Django. `TokenAuthentication` ditempatkan lebih awal agar request tanpa informasi autentikasi menghasilkan 401 tanpa mengganggu autentikasi web.
+
+## 4. Jelaskan peran job build (very_good_workflows) dan build_apk dalam pipeline .github/workflows/main.yaml milikmu (termasuk pemeriksaan apa saja yang dijalankan very_good_workflows di balik layar). Mengapa berkas *.g.dart dimasukkan ke .gitignore meskipun CI membutuhkannya untuk menganalisis dan membangun aplikasi?
+
+Job `build` menjalankan `build_runner`, pemeriksaan format, analisis statis, dan pengujian melalui `flutter_package.yml`. Setelah berhasil, `build_apk` membangun APK release menggunakan `API_BASE_URL` dan mengunggahnya sebagai artefak. File `*.g.dart` dimasukkan ke `.gitignore` karena merupakan hasil generator yang berpotensi menyebabkan konflik merge. CI tetap aman karena file tersebut dibuat ulang melalui `build_runner` dan dikecualikan dari analyzer.
+
+### AI Disclosure
+Pada tugas 9 ini saya menggunakan Claude untuk membantu mengintegrasikan bagian education dengan backend django. Hal yang dibantu:
+1. Refactor formulir Education dari Assignment 8 agar memakai `ensureLoggedIn` dan POST dengan token, termasuk penanganan 401, 403, dan 400
+3. Penulisan kode awal tes `MockClient` untuk `ApiClient`
+4. Draf jawaban reflektif dan pesan commit
+
+Dalam pengerjaannya saya tetap berusaha memahami dan mengerjakan secara mandiri sebelum mengimplementasikannya sesuai saran AI.

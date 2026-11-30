@@ -22,7 +22,7 @@ class MyHomePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'MyPortfolio',
+          'MyPortofolio',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Theme.of(context).colorScheme.primary,
@@ -50,7 +50,7 @@ class MyHomePage extends StatelessWidget {
                     const Padding(
                       padding: EdgeInsets.only(top: 16.0),
                       child: Text(
-                        'Selamat datang di MyPortfolio Mobile!',
+                        'Selamat datang di MyPortofolio Mobile!',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 18.0,
